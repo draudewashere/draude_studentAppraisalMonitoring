@@ -1,0 +1,211 @@
+﻿@model DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+    int total = Model.Students;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    string Pct(int n) => (total == 0 ? 0 : n * 100.0 / total).ToString("0.##", inv);
+    string G2(decimal? g) => g == null ? "-" : g.Value.ToString("0.00", inv);
+    string G3(decimal? g) => g == null ? "-" : g.Value.ToString("0.000", inv);
+    int maxYear = Math.Max(1, Model.ByYear.Skip(1).Max());
+    string[] yearNames = { "Not set", "1st year", "2nd year", "3rd year", "4th year" };
+}
+
+<div class="greet">
+    <div>
+        <h1>Good Day, Admin!</h1>
+        <p>Here's what's happening with your student records today.</p>
+    </div>
+    <div class="clock">
+        <partial name="_Icon" model='"calendar"' />
+        <div id="clock"></div>
+    </div>
+</div>
+
+<section class="stats">
+    <article class="stat stat-blue">
+        <div class="stat-head"><span class="stat-icon"><partial name="_Icon" model='"users"' /></span><h3>Total Students</h3></div>
+        <div class="stat-body"><span class="stat-num" data-count="@total">@total</span><span class="stat-deco"><partial name="_Icon" model='"users"' /></span></div>
+        <p class="stat-note">@(total == 0 ? "No students enrolled yet" : "Students enrolled")</p>
+    </article>
+    <article class="stat stat-teal">
+        <div class="stat-head"><span class="stat-icon"><partial name="_Icon" model='"file"' /></span><h3>Subjects in Curriculum</h3></div>
+        <div class="stat-body"><span class="stat-num" data-count="@Model.Subjects">@Model.Subjects</span><span class="stat-deco"><partial name="_Icon" model='"book"' /></span></div>
+        <p class="stat-note">@(Model.Subjects == 0 ? "No subjects added yet" : "Subjects added")</p>
+    </article>
+    <article class="stat stat-purple">
+        <div class="stat-head"><span class="stat-icon"><partial name="_Icon" model='"user"' /></span><h3>Regular Students</h3></div>
+        <div class="stat-body"><span class="stat-num" data-count="@Model.Regular">@Model.Regular</span><span class="stat-deco"><partial name="_Icon" model='"cap"' /></span></div>
+        <p class="stat-note">@(Model.Regular == 0 ? "No regular students yet" : $"Out of {total} students")</p>
+    </article>
+    <article class="stat stat-amber">
+        <div class="stat-head"><span class="stat-icon"><partial name="_Icon" model='"alert"' /></span><h3>Irregular Students</h3></div>
+        <div class="stat-body"><span class="stat-num" data-count="@Model.Irregular">@Model.Irregular</span><span class="stat-deco"><partial name="_Icon" model='"clock"' /></span></div>
+        <p class="stat-note">@(Model.Irregular == 0 ? "No irregular students yet" : $"Out of {total} students")</p>
+    </article>
+</section>
+
+<div class="d-flex flex-wrap gap-2 mt-4">
+    <a class="btn btn-primary" asp-controller="Import" asp-action="Index">Import grade sheets</a>
+    <form method="post" asp-controller="Appraisal" asp-action="Run" class="d-inline">
+        <button class="btn btn-outline-secondary">Run appraisal</button>
+    </form>
+    <a class="btn btn-outline-secondary" asp-controller="Students" asp-action="Create">Add student</a>
+</div>
+
+<div class="dash-grid">
+
+    <section class="panel">
+        <h5>Student standing</h5>
+        <div class="sub">Where students are against the curriculum</div>
+        @if (total == 0)
+        {
+            <p class="text-muted mb-0">No students yet.</p>
+        }
+        else
+        {
+            <div class="split-bar" role="img" aria-label="Regular @Model.Regular, irregular @Model.Irregular, no grades @Model.Unclassified">
+                <span class="split-regular" style="width:@(Pct(Model.Regular))%"></span>
+                <span class="split-irregular" style="width:@(Pct(Model.Irregular))%"></span>
+                <span class="split-none" style="width:@(Pct(Model.Unclassified))%"></span>
+            </div>
+            <div class="legend">
+                <span><i class="dot dot-regular"></i><strong>@Model.Regular</strong> regular</span>
+                <span><i class="dot dot-irregular"></i><strong>@Model.Irregular</strong> irregular</span>
+                <span><i class="dot dot-unclassified"></i><strong>@Model.Unclassified</strong> no grades</span>
+            </div>
+        }
+    </section>
+
+    <section class="panel">
+        <h5>Students by year level</h5>
+        <div class="sub">Highest curriculum year reached</div>
+        @for (int y = 1; y <= 4; y++)
+        {
+            <div class="bar-line">
+                <span>@yearNames[y]</span>
+                <div class="bar-track"><div class="bar-fill" style="width:@((Model.ByYear[y] * 100.0 / maxYear).ToString("0.##", inv))%"></div></div>
+                <strong>@Model.ByYear[y]</strong>
+            </div>
+        }
+        @if (Model.ByYear[0] > 0)
+        {
+            <div class="bar-line">
+                <span>@yearNames[0]</span>
+                <div class="bar-track"><div class="bar-fill" style="width:@((Model.ByYear[0] * 100.0 / maxYear).ToString("0.##", inv))%"></div></div>
+                <strong>@Model.ByYear[0]</strong>
+            </div>
+        }
+    </section>
+
+    <section class="panel">
+        <div class="panel-head">
+            <h5>Dean's List</h5>
+            <a class="panel-link" asp-controller="DeansList" asp-action="Index">View full list</a>
+        </div>
+        <div class="sub">@(Model.DeansTerm == "" ? "No grades imported yet" : Model.DeansTerm + ", GWA of 1.75 or better")</div>
+        <div class="num-row">
+            <div><div class="big-num">@Model.DeansQualified</div><div class="text-muted small">qualified</div></div>
+            <div><div class="big-num">@Model.DeansReview</div><div class="text-muted small">need review</div></div>
+        </div>
+        @foreach (var p in Model.DeansTop)
+        {
+            <div class="mini-row">
+                <a asp-controller="Students" asp-action="Details" asp-route-id="@p.StudentId">@p.Name</a>
+                <strong>@G3(p.Gwa)</strong>
+            </div>
+        }
+        @if (Model.DeansTerm != "" && !Model.DeansTop.Any())
+        {
+            <p class="text-muted small mb-0">No student qualifies for this term.</p>
+        }
+    </section>
+
+    <section class="panel">
+        <div class="panel-head">
+            <h5>Latin honors</h5>
+            <a class="panel-link" asp-controller="LatinHonors" asp-action="Index">View details</a>
+        </div>
+        <div class="sub">Current standing by weighted average of all courses</div>
+        <div class="num-row">
+            <div><div class="big-num">@Model.Summa</div><div class="text-muted small">Summa</div></div>
+            <div><div class="big-num">@Model.Magna</div><div class="text-muted small">Magna</div></div>
+            <div><div class="big-num">@Model.CumLaude</div><div class="text-muted small">Cum Laude</div></div>
+            <div><div class="big-num">@Model.HonorsQualified</div><div class="text-muted small">finished and qualified</div></div>
+        </div>
+        @foreach (var p in Model.HonorsTop)
+        {
+            <div class="mini-row">
+                <a asp-controller="Students" asp-action="Details" asp-route-id="@p.StudentId">@p.Name</a>
+                <span><strong>@G2(p.Gwa)</strong> <span class="pill pill-unclassified">@p.Detail</span></span>
+            </div>
+        }
+        @if (!Model.HonorsTop.Any())
+        {
+            <p class="text-muted small mb-0">No student is in an honor range yet.</p>
+        }
+    </section>
+
+    <section class="panel">
+        <div class="panel-head">
+            <h5>Needs attention</h5>
+            <a class="panel-link" asp-controller="Appraisal" asp-action="Index">Open appraisal</a>
+        </div>
+        <div class="sub">Irregular students, most backlogs first</div>
+        @foreach (var p in Model.Attention)
+        {
+            <div class="mini-row">
+                <a asp-controller="Appraisal" asp-action="Details" asp-route-id="@p.StudentId">@p.Name</a>
+                <span class="pill pill-irregular">@p.Detail</span>
+            </div>
+        }
+        @if (!Model.Attention.Any())
+        {
+            <p class="text-muted small mb-0">No irregular students.</p>
+        }
+        @if (Model.WarningCount > 0)
+        {
+            <p class="small mt-3 mb-0">@Model.WarningCount student(s) have a subject taken before its prerequisite was passed.</p>
+        }
+    </section>
+
+    <section class="panel">
+        <div class="panel-head">
+            <h5>Records to complete</h5>
+            <a class="panel-link" asp-controller="Students" asp-action="Index">Open students</a>
+        </div>
+        <div class="sub">Emails and phone numbers are needed for the notices</div>
+        <div class="mini-row"><span>Without a student number (NO-ID)</span><span class="pill @(Model.NoId == 0 ? "pill-regular" : "pill-irregular")">@Model.NoId</span></div>
+        <div class="mini-row"><span>Without an email</span><span class="pill @(Model.NoEmail == 0 ? "pill-regular" : "pill-irregular")">@Model.NoEmail</span></div>
+        <div class="mini-row"><span>Without a phone number</span><span class="pill @(Model.NoPhone == 0 ? "pill-regular" : "pill-irregular")">@Model.NoPhone</span></div>
+    </section>
+
+</div>
+
+@section Scripts {
+<script>
+    // live date and time
+    (function () {
+        const el = document.getElementById('clock');
+        const draw = () => {
+            const d = new Date();
+            el.innerHTML = d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+                + '<br>' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+        };
+        draw();
+        setInterval(draw, 30000);
+    })();
+
+    // count-up numbers
+    document.querySelectorAll('[data-count]').forEach(el => {
+        const target = parseInt(el.dataset.count, 10) || 0;
+        if (target === 0 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const start = performance.now(), duration = 900;
+        const tick = now => {
+            const t = Math.min((now - start) / duration, 1);
+            el.textContent = Math.round(target * (1 - Math.pow(1 - t, 3)));
+            if (t < 1) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+    });
+</script>
+}

@@ -1,0 +1,25 @@
+@model Subject
+@{ ViewData["Title"] = "Add subject"; }
+
+<h2>Add subject</h2>
+<form asp-action="Create" class="col-md-6">
+    <div class="mb-3">
+        <label asp-for="Code" class="form-label"></label>
+        <input asp-for="Code" class="form-control" />
+        <span asp-validation-for="Code" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Description" class="form-label"></label>
+        <input asp-for="Description" class="form-control" />
+        <span asp-validation-for="Description" class="text-danger"></span>
+    </div>
+    <div class="row">
+        <div class="col mb-3"><label asp-for="Units" class="form-label"></label><input asp-for="Units" class="form-control" /></div>
+        <div class="col mb-3"><label asp-for="YearLevel" class="form-label">Year level</label><input asp-for="YearLevel" class="form-control" /></div>
+        <div class="col mb-3"><label asp-for="Semester" class="form-label"></label><input asp-for="Semester" class="form-control" /></div>
+    </div>
+    <button class="btn btn-primary">Save</button>
+    <a asp-action="Index" class="btn btn-link">Cancel</a>
+</form>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -1,0 +1,45 @@
+@model List<Subject>
+@{
+    ViewData["Title"] = "Curriculum";
+    var prereqs = (Dictionary<int, string>)ViewBag.Prereqs;
+    string Ord(int n) => n switch { 1 => "First", 2 => "Second", 3 => "Third", 4 => "Fourth", _ => n + "th" };
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2>BSCS Curriculum</h2>
+        <p class="text-muted mb-0">@Model.Count subjects, @Model.Sum(s => s.Units) total units</p>
+    </div>
+    <a class="btn btn-primary" asp-action="Create">+ Add subject</a>
+</div>
+
+@foreach (var g in Model.GroupBy(s => new { s.YearLevel, s.Semester }))
+{
+    <h5 class="mt-4 mb-2">@Ord(g.Key.YearLevel) Year, @Ord(g.Key.Semester) Semester</h5>
+    <table class="table">
+        <thead>
+            <tr><th style="width:150px">Course no.</th><th>Descriptive title</th><th style="width:80px">Units</th><th style="width:240px">Pre-requisite</th></tr>
+        </thead>
+        <tbody>
+        @foreach (var s in g)
+        {
+            <tr>
+                <td>@s.Code</td>
+                <td>@s.Description</td>
+                <td>@s.Units</td>
+                <td>@(prereqs.TryGetValue(s.Id, out var pr) ? pr : "-")</td>
+            </tr>
+        }
+            <tr>
+                <td colspan="2" class="text-end text-muted">Total units</td>
+                <td><strong>@g.Sum(s => s.Units)</strong></td>
+                <td></td>
+            </tr>
+        </tbody>
+    </table>
+}
+
+@if (!Model.Any())
+{
+    <p class="text-muted">No subjects yet.</p>
+}

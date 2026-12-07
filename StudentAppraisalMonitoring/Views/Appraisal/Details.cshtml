@@ -1,0 +1,138 @@
+@model AppraisalResult
+@{
+    ViewData["Title"] = "Appraisal - " + Model.Student.FullName;
+
+    string Ord(int n) => n switch { 1 => "First", 2 => "Second", 3 => "Third", 4 => "Fourth", _ => n + "th" };
+
+    // a subject is due when it belongs to a term up to the student's current position
+    bool Due(SubjectStatus s) => Model.Backlogs.Contains(s);
+
+    string Pill(SubjectStatus s) => s.State switch
+    {
+        SubjectState.Passed => "pill pill-regular",
+        SubjectState.Failed => "pill pill-irregular",
+        SubjectState.Incomplete => "pill pill-irregular",
+        _ => Due(s) ? "pill pill-irregular" : "pill pill-unclassified"
+    };
+
+    string Label(SubjectStatus s) => s.State switch
+    {
+        SubjectState.Passed => "Passed " + s.Grade,
+        SubjectState.Failed => "Failed " + s.Grade,
+        SubjectState.Incomplete => "Incomplete (" + s.Grade + ")",
+        _ => "No Grade"
+    };
+
+    string RowClass(SubjectStatus s) =>
+        Due(s) && (s.State == SubjectState.NoGrade || s.State == SubjectState.NotTaken) ? "row-warning" : "";
+
+    var load = Model.Backlogs.Select(b => (Item: b, From: "Backlog"))
+        .Concat(Model.NextTerm.Select(n => (Item: n, From: "Next term")))
+        .Where(x => x.Item.State != SubjectState.Passed)
+        .ToList();
+}
+
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
+    <div>
+        <h2>@Model.Student.FullName</h2>
+        <p class="text-muted mb-0">Student no. @Model.Student.StudentNumber, @Model.PositionText</p>
+    </div>
+    <span class="pill pill-@Model.StatusText.ToLower()">@Model.StatusText</span>
+</div>
+
+<p>Units passed: <strong>@Model.PassedUnits</strong> of @Model.TotalUnits</p>
+
+@if (Model.Warnings.Any())
+{
+    <div class="alert alert-warning">
+        <strong>Things to check</strong>
+        <ul class="mb-0">
+            @foreach (var w in Model.Warnings)
+            {
+                <li>@w</li>
+            }
+        </ul>
+    </div>
+}
+
+<h5 class="mt-4 mb-2">Backlogs</h5>
+@if (!Model.Backlogs.Any())
+{
+    <p class="text-muted">No backlogs. Every subject up to the current term is passed.</p>
+}
+else
+{
+    <table class="table align-middle">
+        <thead><tr><th style="width:150px">Course no.</th><th>Descriptive title</th><th style="width:80px">Units</th><th>Status</th></tr></thead>
+        <tbody>
+        @foreach (var b in Model.Backlogs)
+        {
+            <tr class="@RowClass(b)">
+                <td>@b.Subject.Code</td>
+                <td>@b.Subject.Description</td>
+                <td>@b.Subject.Units</td>
+                <td><span class="@Pill(b)">@Label(b)</span></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
+
+<h5 class="mt-4 mb-2">Recommended load for next semester</h5>
+@if (!load.Any())
+{
+    <p class="text-muted">Nothing to recommend. The student has passed every subject in the curriculum.</p>
+}
+else
+{
+    <table class="table align-middle">
+        <thead><tr><th style="width:150px">Course no.</th><th>Descriptive title</th><th style="width:80px">Units</th><th style="width:120px">From</th><th>Can enroll?</th></tr></thead>
+        <tbody>
+        @foreach (var x in load)
+        {
+            <tr>
+                <td>@x.Item.Subject.Code</td>
+                <td>@x.Item.Subject.Description</td>
+                <td>@x.Item.Subject.Units</td>
+                <td>@x.From</td>
+                <td>
+                    @if (x.Item.CanEnroll)
+                    {
+                        <span class="pill pill-regular">Can enroll</span>
+                    }
+                    else
+                    {
+                        <span class="pill pill-irregular">Blocked by @string.Join(", ", x.Item.MissingPrereqs.Select(p => p.Code))</span>
+                    }
+                </td>
+            </tr>
+        }
+            <tr>
+                <td colspan="2" class="text-end text-muted">Units the student can enroll in now</td>
+                <td colspan="3"><strong>@Model.RecommendedUnits</strong></td>
+            </tr>
+        </tbody>
+    </table>
+}
+
+<h5 class="mt-4 mb-2">Curriculum checklist</h5>
+@foreach (var g in Model.All.GroupBy(s => new { s.Subject.YearLevel, s.Subject.Semester }))
+{
+    <h6 class="mt-3 mb-2 text-muted">@Ord(g.Key.YearLevel) Year, @Ord(g.Key.Semester) Semester</h6>
+    <table class="table align-middle">
+        <thead><tr><th style="width:150px">Course no.</th><th>Descriptive title</th><th style="width:80px">Units</th><th>Status</th></tr></thead>
+        <tbody>
+        @foreach (var s in g)
+        {
+            <tr class="@RowClass(s)">
+                <td>@s.Subject.Code</td>
+                <td>@s.Subject.Description</td>
+                <td>@s.Subject.Units</td>
+                <td><span class="@Pill(s)">@Label(s)</span></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
+
+<a class="btn btn-outline-secondary mt-3" asp-action="Index">Back to appraisal</a>

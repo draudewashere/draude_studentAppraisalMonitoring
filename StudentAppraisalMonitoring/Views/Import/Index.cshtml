@@ -1,0 +1,25 @@
+@{ ViewData["Title"] = "Import data"; }
+
+<h2 class="mb-1">Import grade sheets</h2>
+<p class="text-muted">Upload the Excel grade sheets (.xlsx). You can select many files at once.</p>
+
+<div class="row mt-3 g-4">
+    <div class="col-lg-6">
+        <form method="post" asp-action="Grades" enctype="multipart/form-data" class="import-card">
+            <input type="file" name="files" accept=".xlsx" multiple class="form-control mb-3" required />
+            <button class="btn btn-primary">Import grades</button>
+        </form>
+    </div>
+    <div class="col-lg-6">
+        <div class="import-card">
+            <h5>How the sheet is read</h5>
+            <ul class="small mb-0">
+                <li>One student per sheet. The name comes from the <strong>Student's Name:</strong> cell near the top.</li>
+                <li>The student number comes from a cell like <strong>Student No.: 2021-123456</strong>. Without it, the student is saved as NO-ID-1, NO-ID-2 and so on. Add the number later and import the sheet again to fix it.</li>
+                <li>Each semester heading must include the school year, like <strong>First Semester 2023 - 2024</strong>. Headings left as blank lines are ignored.</li>
+                <li>Grades go in the <strong>Grade</strong> column. A blank grade means the subject has not been taken yet.</li>
+                <li>Importing the same sheet again updates the grades without duplicating them.</li>
+            </ul>
+        </div>
+    </div>
+</div>

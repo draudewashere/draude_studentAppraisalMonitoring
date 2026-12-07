@@ -1,0 +1,49 @@
+@model List<Student>
+@{ ViewData["Title"] = "Students"; }
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Students</h2>
+    <a class="btn btn-primary" asp-action="Create">+ Add student</a>
+</div>
+
+<form method="get" class="mb-3 d-flex gap-2">
+    <input name="q" value="@ViewBag.Query" class="form-control" placeholder="Search by name or student number" />
+    <button class="btn btn-outline-secondary">Search</button>
+</form>
+
+<table class="table align-middle">
+    <thead>
+        <tr>
+            <th>Student no.</th><th>Name</th><th>Year</th><th>Email</th><th>Phone</th>
+            <th>Category</th><th>Status</th><th></th>
+        </tr>
+    </thead>
+    <tbody>
+    @foreach (var s in Model)
+    {
+        <tr>
+            <td>@s.StudentNumber</td>
+            <td>@s.FullName</td>
+            <td>@s.YearLevel</td>
+            <td>@s.Email</td>
+            <td>@s.Phone</td>
+            <td>@(s.IsTransferee ? "Transferee" : s.IsShifter ? "Shifter" : "-")</td>
+            <td><span class="pill pill-@s.Status.ToLower()">@s.Status</span></td>
+            <td class="text-end">
+                <div class="d-flex justify-content-end gap-2">
+                    <a class="btn btn-sm btn-outline-secondary" asp-action="Details" asp-route-id="@s.Id">View</a>
+                    <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@s.Id">Edit</a>
+                    <form method="post" asp-action="Delete" asp-route-id="@s.Id"
+                          onsubmit="return confirm('Delete this student?');">
+                        <button class="btn btn-sm btn-outline-danger">Delete</button>
+                    </form>
+                </div>
+            </td>
+        </tr>
+    }
+    @if (!Model.Any())
+    {
+        <tr><td colspan="8" class="text-center text-muted">No students yet.</td></tr>
+    }
+    </tbody>
+</table>

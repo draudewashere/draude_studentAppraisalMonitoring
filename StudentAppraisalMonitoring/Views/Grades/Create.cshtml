@@ -1,0 +1,42 @@
+@model GradeFormViewModel
+@{ ViewData["Title"] = "Add grade"; }
+
+<h2>Add grade</h2>
+<p class="text-muted">@Model.StudentName</p>
+
+<form asp-action="Create" class="col-md-6">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <input type="hidden" asp-for="StudentId" />
+
+    <div class="mb-3">
+        <label asp-for="SubjectId" class="form-label">Subject</label>
+        <select asp-for="SubjectId" asp-items="Model.Subjects" class="form-select">
+            <option value="0">Choose a subject...</option>
+        </select>
+        <span asp-validation-for="SubjectId" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="SchoolYear" class="form-label">School year</label>
+        <input asp-for="SchoolYear" class="form-control" placeholder="2023-2024" />
+        <span asp-validation-for="SchoolYear" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Semester" class="form-label"></label>
+        <select asp-for="Semester" class="form-select">
+            <option value="1">First</option>
+            <option value="2">Second</option>
+        </select>
+        <span asp-validation-for="Semester" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Grade" class="form-label"></label>
+        <input asp-for="Grade" class="form-control" placeholder="1.75" />
+        <span asp-validation-for="Grade" class="text-danger"></span>
+        <div class="form-text">From 1.00 to 5.00, or INC, DRP, NG, UD or W.</div>
+    </div>
+
+    <button class="btn btn-primary">Add grade</button>
+    <a asp-controller="Students" asp-action="Details" asp-route-id="@Model.StudentId" class="btn btn-link">Cancel</a>
+</form>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

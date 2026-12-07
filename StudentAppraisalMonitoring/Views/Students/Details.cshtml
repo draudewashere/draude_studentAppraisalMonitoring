@@ -1,0 +1,185 @@
+@model StudentDetailsViewModel
+@{
+    ViewData["Title"] = Model.Student.FullName;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    string Fmt(decimal? v) => v == null ? "-" : v.Value.ToString("0.000", inv);
+    string Ord(int n) => n switch { 1 => "1st", 2 => "2nd", 3 => "3rd", 4 => "4th", _ => n + "th" };
+    string Word(int n) => n switch { 1 => "First", 2 => "Second", 3 => "Third", 4 => "Fourth", _ => n + "th" };
+
+    // a grade that is not a number, such as INC or DRP
+    bool IsIncomplete(GradeRecord g) =>
+        !string.IsNullOrWhiteSpace(g.Grade) &&
+        !decimal.TryParse(g.Grade, System.Globalization.NumberStyles.Number, inv, out _);
+
+    int incompleteCount = Model.Semesters.SelectMany(b => b.Grades).Count(IsIncomplete);
+}
+
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
+    <div>
+        <h2>@Model.Student.FullName</h2>
+        <p class="text-muted mb-0">
+            Student no. @Model.Student.StudentNumber, year level @Model.Student.YearLevel
+        </p>
+    </div>
+    <div class="text-end">
+        <div class="text-muted small">Overall weighted average</div>
+        <div class="display-6">@Fmt(Model.OverallGwa)</div>
+    </div>
+</div>
+
+<div class="d-flex gap-2 mb-3">
+    <a class="btn btn-primary" asp-action="Edit" asp-route-id="@Model.Student.Id">Edit student</a>
+    <a class="btn btn-outline-secondary" asp-controller="Grades" asp-action="Create" asp-route-studentId="@Model.Student.Id">+ Add grade</a>
+</div>
+
+@if (Model.NoGradeCount > 0 || incompleteCount > 0)
+{
+    <div class="alert alert-warning">
+        @if (Model.NoGradeCount > 0)
+        {
+            <div><strong>@Model.NoGradeCount subject(s) have no grade.</strong></div>
+        }
+        @if (incompleteCount > 0)
+        {
+            <div><strong>@incompleteCount subject(s) are incomplete (INC or another special mark).</strong></div>
+        }
+        <div>They are highlighted in yellow below.</div>
+    </div>
+}
+
+@foreach (var block in Model.Semesters)
+{
+    var levels = block.Grades
+        .Where(g => g.MatchedSubject != null)
+        .Select(g => g.MatchedSubject!.YearLevel)
+        .Distinct().OrderBy(y => y).ToList();
+    var prefix = levels.Count == 1 ? Word(levels[0]) + " Year, " : "";
+
+    // grades and the no-grade subjects of this term, in curriculum order
+    var rows = block.Grades
+        .Select(g => (Order: g.MatchedSubjectId ?? int.MaxValue, Grade: (GradeRecord?)g, Missing: (SubjectStatus?)null))
+        .Concat(block.Missing.Select(m => (Order: m.Subject.Id, Grade: (GradeRecord?)null, Missing: (SubjectStatus?)m)))
+        .OrderBy(x => x.Order)
+        .ToList();
+
+    <h5 class="mt-4 mb-2">
+        @(prefix + block.SchoolYear + ", " + (block.Semester == 1 ? "First" : "Second") + " Semester")
+    </h5>
+    <table class="table align-middle">
+        <thead>
+            <tr>
+                <th style="width:150px">Course no.</th>
+                <th>Descriptive title</th>
+                <th style="width:110px">Year level</th>
+                <th style="width:80px">Units</th>
+                <th style="width:120px">Grade</th>
+                <th style="width:170px"></th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var x in rows)
+        {
+            if (x.Missing != null)
+            {
+                var m = x.Missing;
+                <tr class="row-warning">
+                    <td>@m.Subject.Code</td>
+                    <td>@m.Subject.Description</td>
+                    <td>@(Ord(m.Subject.YearLevel) + " year")</td>
+                    <td>@m.Subject.Units</td>
+                    <td><span class="pill pill-irregular">No Grade</span></td>
+                    <td class="text-end">
+                        <a class="btn btn-sm btn-outline-secondary" asp-controller="Grades" asp-action="Create"
+                           asp-route-studentId="@Model.Student.Id" asp-route-subjectId="@m.Subject.Id">Add grade</a>
+                    </td>
+                </tr>
+            }
+            else
+            {
+                var g = x.Grade!;
+                bool blank = string.IsNullOrWhiteSpace(g.Grade);
+                bool warn = blank || IsIncomplete(g);
+                <tr class="@(warn ? "row-warning" : "")">
+                    <td>@g.SubjectCode</td>
+                    <td>@g.SubjectDescription</td>
+                    <td>@(g.MatchedSubject == null ? "-" : Ord(g.MatchedSubject.YearLevel) + " year")</td>
+                    <td>@g.MatchedSubject?.Units</td>
+                    <td>
+                        @if (blank)
+                        {
+                            <span class="pill pill-irregular">No Grade</span>
+                        }
+                        else if (IsIncomplete(g))
+                        {
+                            <span class="pill pill-irregular">@g.Grade</span>
+                        }
+                        else if (decimal.TryParse(g.Grade, System.Globalization.NumberStyles.Number, inv, out var value) && value > 3m)
+                        {
+                            <span class="pill pill-irregular">@g.Grade</span>
+                        }
+                        else
+                        {
+                            @g.Grade
+                        }
+                    </td>
+                    <td class="text-end">
+                        <div class="d-flex justify-content-end gap-2">
+                            <a class="btn btn-sm btn-outline-secondary" asp-controller="Grades" asp-action="Edit" asp-route-id="@g.Id">Edit</a>
+                            <form method="post" asp-controller="Grades" asp-action="Delete" asp-route-id="@g.Id"
+                                  onsubmit="return confirm('Delete this grade?');">
+                                <button class="btn btn-sm btn-outline-danger">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            }
+        }
+            <tr>
+                <td colspan="4" class="text-end text-muted">Semester weighted average</td>
+                <td><strong>@Fmt(block.Gwa)</strong></td>
+                <td></td>
+            </tr>
+        </tbody>
+    </table>
+}
+
+@if (Model.LeftOver.Any())
+{
+    <h5 class="mt-4 mb-2">Subjects with no grade</h5>
+    <p class="text-muted small">Subjects up to the student's current term that have no grade yet.</p>
+    <table class="table align-middle">
+        <thead>
+            <tr>
+                <th style="width:150px">Course no.</th>
+                <th>Descriptive title</th>
+                <th style="width:110px">Year level</th>
+                <th style="width:80px">Units</th>
+                <th style="width:120px">Grade</th>
+                <th style="width:170px"></th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var m in Model.LeftOver)
+        {
+            <tr class="row-warning">
+                <td>@m.Subject.Code</td>
+                <td>@m.Subject.Description</td>
+                <td>@(Ord(m.Subject.YearLevel) + " year")</td>
+                <td>@m.Subject.Units</td>
+                <td><span class="pill pill-irregular">No Grade</span></td>
+                <td class="text-end">
+                    <a class="btn btn-sm btn-outline-secondary" asp-controller="Grades" asp-action="Create"
+                       asp-route-studentId="@Model.Student.Id" asp-route-subjectId="@m.Subject.Id">Add grade</a>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
+
+@if (!Model.Semesters.Any() && !Model.LeftOver.Any())
+{
+    <p class="text-muted mt-3">No grades have been imported for this student yet.</p>
+}
+
+<a class="btn btn-outline-secondary mt-3" asp-action="Index">Back to students</a>

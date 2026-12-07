@@ -1,0 +1,58 @@
+@model List<LatinHonorRow>
+@{
+    ViewData["Title"] = "Latin Honors";
+    var qualified = Model.Where(r => r.Qualified).ToList();
+    var standing = Model.Where(r => !r.Qualified && r.Tier != "").ToList();
+}
+
+<h2>Latin Honors</h2>
+<p class="text-muted">
+    Weighted average of all courses: Summa Cum Laude 1.00 to 1.25, Magna Cum Laude 1.26 to 1.50, Cum Laude 1.51 to 1.75.
+    A student qualifies after completing the whole curriculum with no failed, incomplete or blank grade.
+</p>
+
+<h5 class="mt-4 mb-2">Qualified for Latin honors (@qualified.Count)</h5>
+<table class="table align-middle">
+    <thead>
+        <tr><th>Student no.</th><th>Name</th><th>GWA</th><th>Honor</th></tr>
+    </thead>
+    <tbody>
+    @foreach (var r in qualified)
+    {
+        <tr>
+            <td>@r.Student.StudentNumber</td>
+            <td><a asp-controller="Students" asp-action="Details" asp-route-id="@r.Student.Id">@r.Student.FullName</a></td>
+            <td><strong>@r.Gwa.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)</strong></td>
+            <td><span class="pill pill-regular">@r.Tier</span></td>
+        </tr>
+    }
+    @if (!qualified.Any())
+    {
+        <tr><td colspan="4" class="text-center text-muted">No student has completed the curriculum with honors yet.</td></tr>
+    }
+    </tbody>
+</table>
+
+<h5 class="mt-4 mb-2">Current standing, not yet eligible (@standing.Count)</h5>
+<p class="text-muted small">These students' GWA is already in an honor range, but they have not finished yet.</p>
+<table class="table align-middle">
+    <thead>
+        <tr><th>Student no.</th><th>Name</th><th>GWA</th><th>Would be</th><th>Not yet because</th></tr>
+    </thead>
+    <tbody>
+    @foreach (var r in standing)
+    {
+        <tr>
+            <td>@r.Student.StudentNumber</td>
+            <td><a asp-controller="Students" asp-action="Details" asp-route-id="@r.Student.Id">@r.Student.FullName</a></td>
+            <td><strong>@r.Gwa.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)</strong></td>
+            <td><span class="pill pill-unclassified">@r.Tier</span></td>
+            <td>@r.WhyNot</td>
+        </tr>
+    }
+    @if (!standing.Any())
+    {
+        <tr><td colspan="5" class="text-center text-muted">No students in an honor range.</td></tr>
+    }
+    </tbody>
+</table>

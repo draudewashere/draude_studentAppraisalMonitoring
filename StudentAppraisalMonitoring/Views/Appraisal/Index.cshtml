@@ -1,0 +1,56 @@
+@model List<AppraisalResult>
+@{
+    ViewData["Title"] = "Appraisal";
+    int regular = Model.Count(r => r.StatusText == "Regular");
+    int irregular = Model.Count(r => r.StatusText == "Irregular");
+    int none = Model.Count(r => r.StatusText == "Unclassified");
+}
+
+<div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-3">
+    <div>
+        <h2>Appraisal</h2>
+        <p class="text-muted mb-0">@regular regular, @irregular irregular, @none without grades</p>
+    </div>
+    <form method="post" asp-action="Run">
+        <button class="btn btn-primary">Run appraisal and update statuses</button>
+    </form>
+</div>
+
+@if (TempData["Message"] is string message)
+{
+    <div class="alert alert-success">@message</div>
+}
+
+<table class="table align-middle">
+    <thead>
+        <tr>
+            <th>Student no.</th>
+            <th>Name</th>
+            <th>Current position</th>
+            <th>Status</th>
+            <th>Backlogs</th>
+            <th>Units passed</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+    @foreach (var r in Model)
+    {
+        <tr>
+            <td>@r.Student.StudentNumber</td>
+            <td>@r.Student.FullName</td>
+            <td>@r.PositionText</td>
+            <td><span class="pill pill-@r.StatusText.ToLower()">@r.StatusText</span></td>
+            <td>@r.Backlogs.Count</td>
+            <td>@r.PassedUnits of @r.TotalUnits</td>
+            <td class="text-end">
+                <a class="btn btn-sm btn-outline-secondary" asp-action="Details" asp-route-id="@r.Student.Id">View</a>
+            </td>
+        </tr>
+    }
+    @if (!Model.Any())
+    {
+        <tr><td colspan="7" class="text-center text-muted">No students yet. Import grades first.</td></tr>
+    }
+    </tbody>
+</table>

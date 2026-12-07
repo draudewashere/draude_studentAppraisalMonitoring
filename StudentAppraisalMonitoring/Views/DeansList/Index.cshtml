@@ -1,0 +1,85 @@
+@model DeansListViewModel
+@{
+    ViewData["Title"] = "Dean's List";
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    int rank = 0;
+}
+
+<div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-3">
+    <div>
+        <h2>Dean's List</h2>
+        <p class="text-muted mb-0">GWA of 1.75 or better, with no blank, incomplete or failing grades.</p>
+    </div>
+
+    @if (Model.Terms.Any())
+    {
+        <form method="get" class="d-flex gap-2 align-items-end">
+            <div>
+                <label class="form-label" for="schoolYear">School year</label>
+                <select id="schoolYear" name="schoolYear" class="form-select">
+                    @foreach (var y in Model.Terms.Select(t => t.SchoolYear).Distinct())
+                    {
+                        <option value="@y" selected="@(y == Model.SchoolYear)">@y</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label class="form-label" for="semester">Semester</label>
+                <select id="semester" name="semester" class="form-select">
+                    <option value="1" selected="@(Model.Semester == 1)">First</option>
+                    <option value="2" selected="@(Model.Semester == 2)">Second</option>
+                </select>
+            </div>
+            <button class="btn btn-primary">Show</button>
+        </form>
+    }
+</div>
+
+@if (!Model.Terms.Any())
+{
+    <p class="text-muted">No grades have been imported yet. Import grades first.</p>
+}
+else
+{
+    <h5 class="mb-2">@Model.SchoolYear, @(Model.Semester == 1 ? "First" : "Second") Semester</h5>
+    <table class="table align-middle">
+        <thead>
+            <tr>
+                <th style="width:70px">Rank</th>
+                <th>Student no.</th>
+                <th>Name</th>
+                <th>Year</th>
+                <th>Units counted</th>
+                <th>GWA</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var r in Model.Rows)
+        {
+            <tr>
+                <td>@(r.Qualified ? (++rank).ToString() : "-")</td>
+                <td>@r.Student.StudentNumber</td>
+                <td><a asp-controller="Students" asp-action="Details" asp-route-id="@r.Student.Id">@r.Student.FullName</a></td>
+                <td>@r.Student.YearLevel</td>
+                <td>@r.Units</td>
+                <td><strong>@r.Gwa.ToString("0.000", inv)</strong></td>
+                <td>
+                    @if (r.Qualified)
+                    {
+                        <span class="pill pill-regular">Qualified</span>
+                    }
+                    else
+                    {
+                        <span class="pill pill-irregular">Needs review: @r.Issues</span>
+                    }
+                </td>
+            </tr>
+        }
+        @if (!Model.Rows.Any())
+        {
+            <tr><td colspan="7" class="text-center text-muted">No student qualifies for this term.</td></tr>
+        }
+        </tbody>
+    </table>
+}

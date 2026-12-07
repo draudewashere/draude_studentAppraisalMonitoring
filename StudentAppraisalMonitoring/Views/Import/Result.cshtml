@@ -1,0 +1,36 @@
+@model StudentAppraisalMonitoring.Models.ImportResult
+@{ ViewData["Title"] = "Import result"; }
+
+<h2>@Model.Title</h2>
+
+<div class="d-flex gap-5 my-4 flex-wrap">
+    <div><div class="display-6">@Model.StudentsCreated</div><div class="text-muted">students created</div></div>
+    <div><div class="display-6">@Model.Added</div><div class="text-muted">grades added</div></div>
+    <div><div class="display-6">@Model.Updated</div><div class="text-muted">grades updated</div></div>
+    <div><div class="display-6">@Model.Skipped</div><div class="text-muted">sheets or rows skipped</div></div>
+</div>
+
+@if (Model.Notes.Any())
+{
+    <h5>Imported</h5>
+    <ul>
+        @foreach (var n in Model.Notes)
+        {
+            <li>@n</li>
+        }
+    </ul>
+}
+
+@if (Model.Warnings.Any())
+{
+    <h5 class="mt-3">Things to check (@Model.Warnings.Count)</h5>
+    <ul>
+        @foreach (var w in Model.Warnings.Take(100))
+        {
+            <li>@w</li>
+        }
+    </ul>
+}
+
+<a class="btn btn-primary" asp-action="Index">Back to import</a>
+<a class="btn btn-outline-secondary" asp-controller="Students" asp-action="Index">View students</a>
